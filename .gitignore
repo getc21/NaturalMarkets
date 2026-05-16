@@ -1,0 +1,26 @@
+# Backend
+lock-backend/node_modules/
+lock-backend/dist/
+lock-backend/uploads/
+lock-backend/.env
+lock-backend/.env.*
+!lock-backend/.env.example
+
+# Frontend Flutter Web
+lock-frontend/.dart_tool/
+lock-frontend/build/
+lock-frontend/.flutter-plugins
+lock-frontend/.flutter-plugins-dependencies
+lock-frontend/pubspec.lock
+
+# Móvil Flutter
+lock-movil/.dart_tool/
+lock-movil/build/
+lock-movil/.flutter-plugins
+lock-movil/.flutter-plugins-dependencies
+lock-movil/pubspec.lock
+
+# General
+.DS_Store
+Thumbs.db
+*.log

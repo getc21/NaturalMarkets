@@ -1,0 +1,153 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class CurrencyModel {
+  final String id;
+  final String name;
+  final String symbol;
+  final String code;
+
+  CurrencyModel({
+    required this.id,
+    required this.name,
+    required this.symbol,
+    required this.code,
+  });
+}
+
+class CurrencyState {
+  final String currentCurrencyId;
+  final bool isInitialized;
+  final String? errorMessage;
+
+  CurrencyState({
+    required this.currentCurrencyId,
+    required this.isInitialized,
+    this.errorMessage,
+  });
+
+  CurrencyState copyWith({
+    String? currentCurrencyId,
+    bool? isInitialized,
+    String? errorMessage,
+  }) {
+    return CurrencyState(
+      currentCurrencyId: currentCurrencyId ?? this.currentCurrencyId,
+      isInitialized: isInitialized ?? this.isInitialized,
+      errorMessage: errorMessage,
+    );
+  }
+}
+
+class CurrencyNotifier extends StateNotifier<CurrencyState> {
+  // Monedas disponibles
+  static final List<CurrencyModel> _availableCurrencies = [
+    CurrencyModel(
+      id: 'usd',
+      name: 'Dólar Estadounidense',
+      symbol: '\$',
+      code: 'USD',
+    ),
+    CurrencyModel(id: 'eur', name: 'Euro', symbol: '€', code: 'EUR'),
+    CurrencyModel(id: 'gbp', name: 'Libra Esterlina', symbol: '£', code: 'GBP'),
+    CurrencyModel(id: 'jpy', name: 'Yen Japonés', symbol: '¥', code: 'JPY'),
+    CurrencyModel(id: 'mxn', name: 'Peso Mexicano', symbol: '\$', code: 'MXN'),
+    CurrencyModel(id: 'ars', name: 'Peso Argentino', symbol: '\$', code: 'ARS'),
+    CurrencyModel(
+      id: 'cop',
+      name: 'Peso Colombiano',
+      symbol: '\$',
+      code: 'COP',
+    ),
+    CurrencyModel(id: 'clp', name: 'Peso Chileno', symbol: '\$', code: 'CLP'),
+    CurrencyModel(id: 'bob', name: 'Boliviano', symbol: 'Bs.', code: 'BOB'),
+  ];
+
+  CurrencyNotifier()
+    : super(CurrencyState(currentCurrencyId: 'bob', isInitialized: false));
+
+  List<CurrencyModel> get availableCurrencies => _availableCurrencies;
+
+  // Moneda actual
+  CurrencyModel get currentCurrency {
+    return _availableCurrencies.firstWhere(
+      (currency) => currency.id == state.currentCurrencyId,
+      orElse: () => _availableCurrencies.first,
+    );
+  }
+
+  // Inicializar moneda desde preferencias
+  Future<void> initializeCurrency() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedCurrencyId = prefs.getString('currency_id') ?? 'bob';
+
+      state = state.copyWith(
+        currentCurrencyId: savedCurrencyId,
+        isInitialized: true,
+        errorMessage: null,
+      );
+    } catch (e) {
+      // Failed to load currency from preferences, use default
+      state = state.copyWith(
+        isInitialized: true,
+        errorMessage: 'No se pudo cargar la moneda guardada',
+      );
+    }
+  }
+
+  // Cambiar moneda
+  Future<void> changeCurrency(String currencyId) async {
+    if (currencyId == state.currentCurrencyId) return;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('currency_id', currencyId);
+
+      state = state.copyWith(
+        currentCurrencyId: currencyId,
+        errorMessage: null,
+      );
+    } catch (e) {
+      // Failed to save currency preference, but still update state
+      state = state.copyWith(
+        currentCurrencyId: currencyId,
+        errorMessage: 'Error al guardar la moneda seleccionada',
+      );
+    }
+  }
+
+  // Formatear valor monetario
+  String formatCurrency(double value) {
+    return '${currentCurrency.symbol}${value.toStringAsFixed(2)}';
+  }
+
+  // Obtener símbolo de moneda actual
+  String get symbol => currentCurrency.symbol;
+
+  // Obtener código de moneda actual
+  String get code => currentCurrency.code;
+
+  // Limpiar mensaje de error
+  void clearError() {
+    state = state.copyWith(errorMessage: null);
+  }
+}
+
+// Provider de la moneda
+final currencyProvider = StateNotifierProvider<CurrencyNotifier, CurrencyState>(
+  (ref) {
+    return CurrencyNotifier();
+  },
+);
+
+// Provider para obtener la moneda actual
+final currentCurrencyProvider = Provider<CurrencyModel>((ref) {
+  final currencyState = ref.watch(currencyProvider);
+  final notifier = ref.watch(currencyProvider.notifier);
+
+  return notifier.availableCurrencies.firstWhere(
+    (c) => c.id == currencyState.currentCurrencyId,
+    orElse: () => notifier.availableCurrencies.first,
+  );
+});

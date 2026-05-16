@@ -1,0 +1,22 @@
+enum PaymentMethod {
+  cash('efectivo', 'Efectivo', '💰'),
+  qr('qr', 'QR / Yape', '📱');
+
+  const PaymentMethod(this.value, this.displayName, this.icon);
+
+  final String value;
+  final String displayName;
+  final String icon;
+
+  static PaymentMethod fromString(String value) {
+    return PaymentMethod.values.firstWhere(
+      (PaymentMethod method) => method.value == value,
+      orElse: () => PaymentMethod.cash,
+    );
+  }
+
+  String get displayLabel => '$icon $displayName';
+
+  bool get isCash => this == PaymentMethod.cash;
+  bool get isQr => this == PaymentMethod.qr;
+}
